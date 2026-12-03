@@ -217,7 +217,7 @@ function renderKeyNumbers(b) {
   const md = b.sections["Capital Markets"] || "";
   const tiles = KEY_TILES.map((t) => findKeyNumber(md, t)).filter(Boolean).slice(0, 6);
   keyEl.hidden = tiles.length === 0;
-  keyEl.innerHTML = tiles
+  keyEl.innerHTML = '<div class="kn-title">Key numbers</div>' + tiles
     .map(
       (t) =>
         `<div class="kn"><div class="kn-label">${escapeHtml(t.label)}</div>` +

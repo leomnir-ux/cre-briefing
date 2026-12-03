@@ -10,18 +10,22 @@
   <header class="top">
     <div class="masthead">
       <h1 id="title">U.S. CRE Weekly Briefing</h1>
-      <div class="dateline" id="week-range"></div>
+      <div class="dateline">
+        <span id="week-range"></span>
+        <div class="week-nav">
+          <button type="button" id="week-prev" aria-label="Previous week">&lsaquo;</button>
+          <select id="week" aria-label="Choose a week"></select>
+          <button type="button" id="week-next" aria-label="Next week">&rsaquo;</button>
+        </div>
+      </div>
     </div>
-    <div class="week-nav">
-      <button type="button" id="week-prev" aria-label="Previous week">&lsaquo;</button>
-      <select id="week" aria-label="Choose a week"></select>
-      <button type="button" id="week-next" aria-label="Next week">&rsaquo;</button>
-    </div>
-    <div id="key-numbers" class="key-numbers" aria-label="Key numbers" hidden></div>
-    <nav id="sections" class="buttons" aria-label="Sections"></nav>
   </header>
 
-  <main id="content"></main>
+  <div class="layout">
+    <nav id="sections" class="buttons" aria-label="Sections"></nav>
+    <aside id="key-numbers" class="key-numbers" aria-label="Key numbers" hidden></aside>
+    <main id="content"></main>
+  </div>
 
   <script src="briefings-data.js"></script>
   <script src="app.js"></script>
