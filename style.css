@@ -330,12 +330,12 @@ tr:last-child td { border-bottom: none; }
   /* Both sidebars live behind the menu button */
   .layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "main";
+    grid-template-areas: "menu" "main";
     padding-top: 20px;
   }
   .drawer {
     display: none;
-    grid-column: 1;
+    grid-area: menu;
     margin-bottom: 24px;
     padding-bottom: 20px;
     border-bottom: 1px solid var(--rule);
