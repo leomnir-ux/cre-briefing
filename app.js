@@ -10,6 +10,9 @@ const prevEl = document.getElementById("week-prev");
 const nextEl = document.getElementById("week-next");
 const buttonsEl = document.getElementById("sections");
 const keyEl = document.getElementById("key-numbers");
+const keyRowEl = document.getElementById("key-row");
+const tocEl = document.getElementById("toc");
+const menuBtn = document.getElementById("menu-btn");
 const contentEl = document.getElementById("content");
 
 let currentWeek = 0; // index into briefings (0 = newest)
@@ -38,14 +41,20 @@ function cleanUrl(raw) {
   }
 }
 
-function renderInline(text) {
+function renderInline(text, keepLabel) {
   let html = escapeHtml(text);
   // Links: [label](url). The url was escaped above, so turn &amp; back first.
   html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, label, url) => {
     const clean = cleanUrl(url.replace(/&amp;/g, "&"));
     return `<a href="${escapeHtml(clean)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
   });
-  html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  // Bold is kept only for a label at the start that ends in a colon
+  // ("My read:", "Sources:"). Figures and other bold text show as normal text.
+  html = html.replace(/\*\*([^*]+)\*\*/g, (m, inner, offset) =>
+    keepLabel === "label" && offset === 0 && inner.trim().endsWith(":") ? `<strong>${inner}</strong>`
+    : keepLabel === "nodigit" && !/\d/.test(inner) ? `<strong>${inner}</strong>`
+    : inner
+  );
   html = html.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
   return html;
 }
@@ -57,9 +66,9 @@ function splitRow(line) {
 function renderTable(lines) {
   const header = splitRow(lines[0]);
   const rows = lines.slice(2).map(splitRow); // lines[1] is the |---| divider
-  const head = header.map((c) => `<th>${renderInline(c)}</th>`).join("");
+  const head = header.map((c) => `<th>${renderInline(c, "nodigit")}</th>`).join("");
   const body = rows
-    .map((r) => "<tr>" + r.map((c) => `<td>${renderInline(c)}</td>`).join("") + "</tr>")
+    .map((r) => "<tr>" + r.map((c) => `<td>${renderInline(c, "nodigit")}</td>`).join("") + "</tr>")
     .join("");
   return `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
@@ -68,6 +77,7 @@ function renderMarkdown(md) {
   const lines = md.split("\n");
   const out = [];
   let i = 0;
+  let story = 0;
 
   while (i < lines.length) {
     const line = lines[i];
@@ -76,7 +86,7 @@ function renderMarkdown(md) {
 
     const heading = line.match(/^###\s+(.*)$/);
     if (heading) {
-      out.push(`<h3>${renderInline(heading[1])}</h3>`);
+      out.push(`<h3 id="story-${story++}">${renderInline(heading[1])}</h3>`);
       i++;
       continue;
     }
@@ -98,11 +108,20 @@ function renderMarkdown(md) {
     ) {
       para.push(lines[i++]);
     }
+    // Interview prompts are not shown on the site.
+    const shown = para.filter((l) => !/^(\*\*)?\s*(Interview angle|Possible follow-up)/i.test(l.trim()));
+    if (shown.length === 0) continue;
+
+    const first = shown[0].trim();
+    let cls = "";
+    if (shown.length === 1 && /^\*[^*].*[^*]\*$/.test(first)) cls = "dek";            // italic line under a headline
+    else if (/^\*\*Sources?:\*\*/.test(first)) cls = "sources";                       // Source: / Sources:
+
     // Two spaces at the end of a line mean a line break.
-    const html = para
-      .map((l, idx) => renderInline(l.trim()) + (/ {2,}$/.test(l) && idx < para.length - 1 ? "<br>" : ""))
+    const html = shown
+      .map((l, idx) => renderInline(l.trim(), "label") + (/ {2,}$/.test(l) && idx < shown.length - 1 ? "<br>" : ""))
       .join(" ");
-    out.push(`<p>${html}</p>`);
+    out.push(`<p${cls ? ` class="${cls}"` : ""}>${html}</p>`);
   }
 
   return out.join("\n");
@@ -161,6 +180,7 @@ function applyHash() {
   const canonical = `#${b.date}/${slugify(currentSection)}`;
   if (location.hash !== canonical) history.replaceState(null, "", canonical);
   render();
+  window.scrollTo(0, 0);
 }
 
 // ---------- Key numbers ----------
@@ -216,17 +236,71 @@ function findKeyNumber(tableMd, tile) {
 function renderKeyNumbers(b) {
   const md = b.sections["Capital Markets"] || "";
   const tiles = KEY_TILES.map((t) => findKeyNumber(md, t)).filter(Boolean).slice(0, 6);
-  keyEl.hidden = tiles.length === 0;
-  keyEl.innerHTML = '<div class="kn-title">Key numbers</div>' + tiles
+  const tileHtml = tiles
     .map(
       (t) =>
-        `<div class="kn"><div class="kn-label">${escapeHtml(t.label)}</div>` +
-        `<div class="kn-value">${escapeHtml(t.value)}</div>` +
+        `<div class="kn"><div class="kn-text"><div class="kn-label">${escapeHtml(t.label)}</div>` +
         (t.asOf ? `<div class="kn-date">As of ${escapeHtml(t.asOf)}</div>` : "") +
-        `</div>`
+        `</div><div class="kn-value">${escapeHtml(t.value)}</div></div>`
     )
     .join("");
+  keyEl.hidden = tiles.length === 0;
+  keyEl.innerHTML = tiles.length ? '<div class="side-title">Key numbers</div>' + tileHtml : "";
+  keyRowEl.hidden = tiles.length === 0;
+  keyRowEl.innerHTML = tileHtml;
 }
+
+// ---------- On this page ----------
+
+let tocLinks = [];
+
+function renderToc() {
+  const heads = [...contentEl.querySelectorAll("h3")];
+  tocEl.hidden = heads.length === 0;
+  tocEl.innerHTML = heads.length ? '<div class="side-title">On this page</div>' : "";
+  tocLinks = heads.map((h) => {
+    const a = document.createElement("a");
+    a.href = "#" + h.id; // click is handled below so the page address (the week and section) is not changed
+    a.textContent = h.textContent;
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      closeMenu();
+      h.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    tocEl.appendChild(a);
+    return { a, h };
+  });
+  updateToc();
+}
+
+// Highlight the headline being read: the last one that has reached the top.
+function updateToc() {
+  if (!tocLinks.length) return;
+  let current = tocLinks[0];
+  for (const t of tocLinks) {
+    if (t.h.getBoundingClientRect().top <= 120) current = t;
+  }
+  for (const t of tocLinks) t.a.classList.toggle("active", t === current);
+}
+
+let tocTick = false;
+window.addEventListener("scroll", () => {
+  if (tocTick) return;
+  tocTick = true;
+  requestAnimationFrame(() => { tocTick = false; updateToc(); });
+}, { passive: true });
+
+// ---------- Phone menu ----------
+
+function closeMenu() {
+  document.body.classList.remove("menu-open");
+  menuBtn.setAttribute("aria-expanded", "false");
+}
+
+menuBtn.addEventListener("click", () => {
+  const open = document.body.classList.toggle("menu-open");
+  menuBtn.setAttribute("aria-expanded", String(open));
+});
 
 function render() {
   const b = briefings[currentWeek];
@@ -241,8 +315,6 @@ function render() {
   for (const btn of buttonsEl.children) {
     const active = btn.dataset.section === currentSection;
     btn.classList.toggle("active", active);
-    // On a phone the bar scrolls sideways, so keep the current tab in view.
-    if (active) btn.scrollIntoView({ block: "nearest", inline: "center" });
   }
 
   renderKeyNumbers(b);
@@ -251,6 +323,7 @@ function render() {
   contentEl.innerHTML = body
     ? renderMarkdown(body)
     : "<p>This section is not in this week's briefing.</p>";
+  renderToc();
 }
 
 function init() {
@@ -271,7 +344,7 @@ function init() {
     btn.type = "button";
     btn.textContent = name;
     btn.dataset.section = name;
-    btn.addEventListener("click", () => goTo(currentWeek, name));
+    btn.addEventListener("click", () => { closeMenu(); goTo(currentWeek, name); });
     buttonsEl.appendChild(btn);
   });
 

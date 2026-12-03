@@ -7,23 +7,33 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="top">
-    <div class="masthead">
-      <h1 id="title">U.S. CRE Weekly Briefing</h1>
-      <div class="dateline">
-        <span id="week-range"></span>
-        <div class="week-nav">
-          <button type="button" id="week-prev" aria-label="Previous week">&lsaquo;</button>
-          <select id="week" aria-label="Choose a week"></select>
-          <button type="button" id="week-next" aria-label="Next week">&rsaquo;</button>
-        </div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" id="menu-btn" class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="brand">
+        <h1 id="title">U.S. CRE Weekly Briefing</h1>
+        <div id="week-range" class="week-range"></div>
+      </div>
+      <div class="week-nav">
+        <button type="button" id="week-prev" aria-label="Previous week">&lsaquo;</button>
+        <select id="week" aria-label="Choose a week"></select>
+        <button type="button" id="week-next" aria-label="Next week">&rsaquo;</button>
       </div>
     </div>
   </header>
 
+  <div id="key-row" class="key-row" aria-label="Key numbers" hidden></div>
+
   <div class="layout">
-    <nav id="sections" class="buttons" aria-label="Sections"></nav>
-    <aside id="key-numbers" class="key-numbers" aria-label="Key numbers" hidden></aside>
+    <div class="drawer" id="drawer">
+      <nav id="sections" class="buttons" aria-label="Sections"></nav>
+      <aside class="side" aria-label="Key numbers and page contents">
+        <div id="key-numbers" class="key-numbers" hidden></div>
+        <nav id="toc" class="toc" aria-label="On this page" hidden></nav>
+      </aside>
+    </div>
     <main id="content"></main>
   </div>
 
