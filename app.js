@@ -9,6 +9,7 @@ const weekEl = document.getElementById("week");
 const prevEl = document.getElementById("week-prev");
 const nextEl = document.getElementById("week-next");
 const buttonsEl = document.getElementById("sections");
+const keyEl = document.getElementById("key-numbers");
 const contentEl = document.getElementById("content");
 
 let currentWeek = 0; // index into briefings (0 = newest)
@@ -162,6 +163,71 @@ function applyHash() {
   render();
 }
 
+// ---------- Key numbers ----------
+// Read from the indicator table in the Capital Markets section of the chosen
+// week. Nothing is typed in by hand: a tile with no value is left out.
+
+const KEY_TILES = [
+  { label: "10-year Treasury", row: "10-year Treasury", pick: "latest" },
+  { label: "Fed funds range", row: "Federal funds target", pick: "first" },
+  { label: "CMBS delinquency", row: "CMBS delinquency", pick: "first" },
+  { label: "Special servicing", row: "Special servicing", pick: "first" },
+  { label: "Office vacancy", row: "Office vacancy", pick: "first" },
+  { label: "Industrial vacancy", row: "Industrial vacancy", pick: "first" },
+  { label: "Multifamily vacancy", row: "Multifamily vacancy", pick: "first" },
+];
+
+const MONTH_DAY = "([A-Z][a-z]+(?: \\d{1,2})?)";
+
+function shortDate(text) {
+  return text.replace(/\b([A-Z][a-z]{2})[a-z]*(?= \d|$)/, "$1");
+}
+
+function findKeyNumber(tableMd, tile) {
+  for (const line of tableMd.split("\n")) {
+    if (!line.trim().startsWith("|")) continue;
+    const cells = splitRow(line);
+    if (cells[0].replace(/\*/g, "").trim().toLowerCase() !== tile.row.toLowerCase()) continue;
+    const cell = cells[1] || "";
+    const bolds = [...cell.matchAll(/\*\*([^*]+)\*\*/g)].map((m) => m[1].trim());
+    const valueRe = new RegExp("^(\\d[\\d.,]*%?(?:\\s*(?:to|\\u2013|-)\\s*\\d[\\d.,]*%)?)(?:\\s+(?:on|in)\\s+" + MONTH_DAY + ")?$");
+    const hits = bolds.map((b) => b.match(valueRe)).filter(Boolean);
+    if (!hits.length) return null;
+    let hit = hits[0];
+    if (tile.pick === "latest") {
+      // Rows list several days in either order, so take the one with the newest date.
+      const when = (h) => (h[2] ? Date.parse(h[2] + " 2000") || 0 : 0);
+      hit = hits.reduce((best, h) => (when(h) > when(best) ? h : best));
+    }
+    let value = hit[1].replace(/\s*(to|\u2013|-)\s*/, "\u2013");
+    // "3.75%\u20134.00%" -> "3.75\u20134.00%"
+    value = value.replace(/^(\d[\d.,]*)%\u2013/, "$1\u2013");
+    let asOf = hit[2];
+    if (!asOf) {
+      const plain = cell.replace(/\*/g, "");
+      const m = plain.match(new RegExp("(?:held on|effective|on)\\s+" + MONTH_DAY));
+      if (m) asOf = m[1];
+    }
+    return { label: tile.label, value, asOf: asOf ? shortDate(asOf) : "" };
+  }
+  return null;
+}
+
+function renderKeyNumbers(b) {
+  const md = b.sections["Capital Markets"] || "";
+  const tiles = KEY_TILES.map((t) => findKeyNumber(md, t)).filter(Boolean).slice(0, 6);
+  keyEl.hidden = tiles.length === 0;
+  keyEl.innerHTML = tiles
+    .map(
+      (t) =>
+        `<div class="kn"><div class="kn-label">${escapeHtml(t.label)}</div>` +
+        `<div class="kn-value">${escapeHtml(t.value)}</div>` +
+        (t.asOf ? `<div class="kn-date">As of ${escapeHtml(t.asOf)}</div>` : "") +
+        `</div>`
+    )
+    .join("");
+}
+
 function render() {
   const b = briefings[currentWeek];
   weekRangeEl.textContent = weekLabel(b);
@@ -178,6 +244,8 @@ function render() {
     // On a phone the bar scrolls sideways, so keep the current tab in view.
     if (active) btn.scrollIntoView({ block: "nearest", inline: "center" });
   }
+
+  renderKeyNumbers(b);
 
   const body = b.sections[currentSection];
   contentEl.innerHTML = body

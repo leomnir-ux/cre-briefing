@@ -192,3 +192,50 @@ tr:last-child td { border-bottom: none; }
 @media (max-width: 480px) {
   body { font-size: 16px; }
 }
+
+/* Key numbers strip */
+.key-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: column;
+  border-bottom: 1px solid var(--rule);
+}
+
+.key-numbers[hidden] { display: none; }
+
+.kn {
+  padding: 12px 8px;
+  text-align: center;
+  border-left: 1px solid var(--line);
+}
+
+.kn:first-child { border-left: none; }
+
+.kn-label {
+  font-family: var(--sans);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.kn-value {
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.kn-date {
+  font-family: var(--sans);
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  .key-numbers { grid-template-columns: 1fr 1fr; grid-auto-flow: row; }
+  .kn:nth-child(odd) { border-left: none; }
+  .kn:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
