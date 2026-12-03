@@ -175,6 +175,7 @@ h1 {
 
 .key-numbers, .toc { border-top: 1px solid var(--rule); }
 .key-numbers[hidden], .toc[hidden], .key-row[hidden] { display: none; }
+.key-row { display: none; }  /* phone only, see the media query below */
 .toc { margin-top: 28px; }
 
 .kn {
