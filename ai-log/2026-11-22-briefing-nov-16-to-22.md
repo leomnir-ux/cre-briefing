@@ -24,3 +24,5 @@
 - Senate bill given its formal name, with its environmental-law changes attributed to the AP's description. Energy-cost phrasing reworded in my own words.
 - Al Sorrels and Denton remarks narrowed to what the sources say. Market Summary framing sentences rewritten as neutral lead-ins; the data center constraints line moved into the read-through as my view.
 - Split sentences with more than three figures. Nvidia and CoreWeave moves described as day declines from the Reuters report, not closes. Meyer Chetrit's testimony dated to March without a year.
+
+- Before publishing on December 3, applied the 2026-12-02 newsletter cleanup to match the older briefings: deleted every "Interview angle" and "Possible follow-up" line and renamed "My read:" to "The takeaway:". Nothing else changed. node build.js confirms nine sections.

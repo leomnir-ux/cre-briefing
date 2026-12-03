@@ -21,3 +21,5 @@
 - Neutral table descriptions for CMBS distress and apartment prices; removed "latest national benchmark" and "still expects"; Vivmark statement attributed to Multifamily Dive.
 - Framing sentences rewritten and close paraphrases reworded (MSCI, Cushman, Yardi, Hackman, law firm ranking).
 - After fixes: Market Summary about 2,294 words, Capital Markets about 1,099; node build.js shows 9 sections for all five briefings.
+
+- Before publishing on December 3, applied the 2026-12-02 newsletter cleanup to match the older briefings: deleted every "Interview angle" and "Possible follow-up" line and renamed "My read:" to "The takeaway:". Nothing else changed. node build.js confirms nine sections.
